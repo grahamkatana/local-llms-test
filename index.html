@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RAG — LLMSmiths</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:       #FAFAFA;
+  --panel:    #FFFFFF;
+  --border:   #E5E5EA;
+  --fg:       #111111;
+  --muted:    #6E6E73;
+  --hint:     #AEAEB2;
+  --accent:   #0066FF;
+  --danger:   #FF3B30;
+  --think-bg: #F5F5F7;
+  --user-bg:  #0066FF;
+}
+
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  height: 100dvh;
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  grid-template-rows: 56px 1fr;
+  overflow: hidden;
+}
+
+/* ── HEADER ─────────────────────────────────── */
+header {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+}
+
+.logo {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--fg);
+}
+
+.logo span { color: var(--hint); }
+
+.model-select-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.model-select-wrap label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+select {
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 8px;
+  cursor: pointer;
+  outline: none;
+}
+
+select:focus { border-color: var(--accent); }
+
+/* ── SIDEBAR ─────────────────────────────────── */
+.sidebar {
+  border-right: 1px solid var(--border);
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.sidebar-section {
+  padding: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sidebar-label {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--hint);
+  margin-bottom: 12px;
+}
+
+.upload-area {
+  border: 1.5px dashed var(--border);
+  border-radius: 8px;
+  padding: 20px 12px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.upload-area:hover, .upload-area.drag { 
+  border-color: var(--accent);
+  background: #F0F5FF;
+}
+
+.upload-area input { display: none; }
+
+.upload-icon { 
+  font-size: 22px; 
+  margin-bottom: 6px;
+  color: var(--hint);
+}
+
+.upload-text { 
+  font-size: 12px; 
+  color: var(--muted); 
+  line-height: 1.5;
+}
+
+.upload-text strong { color: var(--accent); font-weight: 500; }
+
+.upload-status {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+  min-height: 16px;
+}
+
+.upload-status.error { color: var(--danger); }
+.upload-status.ok    { color: #34C759; }
+
+.doc-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.doc-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border-radius: 6px;
+  gap: 8px;
+}
+
+.doc-item:hover { background: var(--bg); }
+
+.doc-info { flex: 1; min-width: 0; }
+
+.doc-name {
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.doc-meta { font-size: 11px; color: var(--hint); }
+
+.doc-del {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--hint);
+  font-size: 16px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  line-height: 1;
+  flex-shrink: 0;
+  transition: color 0.15s;
+}
+
+.doc-del:hover { color: var(--danger); }
+
+.empty-docs {
+  padding: 24px 8px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--hint);
+}
+
+/* ── CHAT MAIN ───────────────────────────────── */
+.chat-pane {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.msg {
+  display: flex;
+  flex-direction: column;
+  max-width: 720px;
+}
+
+.msg.user { align-self: flex-end; align-items: flex-end; }
+.msg.assistant { align-self: flex-start; align-items: flex-start; }
+
+.msg-bubble {
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.msg.user .msg-bubble {
+  background: var(--user-bg);
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+
+.msg.assistant .msg-bubble {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-bottom-left-radius: 4px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Thinking block */
+.thinking-block {
+  margin: 8px 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.thinking-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  background: var(--think-bg);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  user-select: none;
+  border: none;
+  width: 100%;
+  text-align: left;
+}
+
+.thinking-toggle .arrow { transition: transform 0.15s; font-size: 10px; }
+.thinking-toggle.open .arrow { transform: rotate(90deg); }
+
+.thinking-body {
+  display: none;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.6;
+  background: var(--think-bg);
+  white-space: pre-wrap;
+  word-break: break-word;
+  border-top: 1px solid var(--border);
+}
+
+.thinking-toggle.open + .thinking-body { display: block; }
+
+/* Sources */
+.sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.source-pill {
+  font-size: 11px;
+  color: var(--muted);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  padding: 2px 8px;
+}
+
+/* Input bar */
+.input-bar {
+  border-top: 1px solid var(--border);
+  padding: 14px 20px;
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  background: var(--panel);
+}
+
+textarea {
+  flex: 1;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 14px;
+  resize: none;
+  outline: none;
+  line-height: 1.5;
+  max-height: 160px;
+  overflow-y: auto;
+  transition: border-color 0.15s;
+}
+
+textarea:focus { border-color: var(--accent); }
+
+textarea::placeholder { color: var(--hint); }
+
+.send-btn {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  width: 40px;
+  height: 40px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: opacity 0.15s;
+  font-size: 16px;
+}
+
+.send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.send-btn:hover:not(:disabled) { opacity: 0.85; }
+
+/* Loading dots */
+.typing-indicator { display: flex; gap: 4px; padding: 4px 0; }
+.typing-indicator span {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--hint);
+  animation: bounce 1.2s infinite;
+}
+.typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+.typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes bounce {
+  0%, 80%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-6px); }
+}
+
+/* Welcome */
+.welcome {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--hint);
+  text-align: center;
+  padding: 40px;
+}
+
+.welcome h2 { font-size: 18px; font-weight: 500; color: var(--muted); }
+.welcome p  { font-size: 14px; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <span class="logo">LLMSmiths<span>.</span> RAG</span>
+  <div class="model-select-wrap">
+    <label for="model-sel">Model</label>
+    <select id="model-sel"></select>
+  </div>
+</header>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-section">
+    <p class="sidebar-label">Documents</p>
+    <label class="upload-area" id="drop-zone">
+      <input type="file" id="file-input" accept=".pdf,.txt,.md,.csv,.rst" multiple>
+      <div class="upload-icon">↑</div>
+      <div class="upload-text">
+        <strong>Click to upload</strong> or drop files here<br>
+        PDF · TXT · MD · CSV
+      </div>
+    </label>
+    <p class="upload-status" id="upload-status"></p>
+  </div>
+
+  <div id="doc-list-wrap" class="doc-list">
+    <p class="empty-docs" id="empty-msg">No documents yet.</p>
+  </div>
+</aside>
+
+<!-- CHAT -->
+<main class="chat-pane">
+  <div class="messages" id="messages">
+    <div class="welcome" id="welcome">
+      <h2>Ask anything</h2>
+      <p>Upload a document on the left,<br>then ask questions about it.</p>
+    </div>
+  </div>
+
+  <div class="input-bar">
+    <textarea
+      id="query-input"
+      placeholder="Ask a question…"
+      rows="1"
+    ></textarea>
+    <button class="send-btn" id="send-btn" title="Send">➤</button>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const messages   = $('messages');
+const queryInput = $('query-input');
+const sendBtn    = $('send-btn');
+const modelSel   = $('model-sel');
+const fileInput  = $('file-input');
+const dropZone   = $('drop-zone');
+const uploadStatus = $('upload-status');
+
+let streaming = false;
+
+// ── Models ──────────────────────────────────────────────────────────────────
+async function loadModels() {
+  try {
+    const r = await fetch('/api/models');
+    const { models, default: def } = await r.json();
+    modelSel.innerHTML = models.map(m =>
+      `<option value="${m}" ${m === def ? 'selected' : ''}>${m}</option>`
+    ).join('');
+  } catch {
+    modelSel.innerHTML = '<option value="gemma4:e4b">gemma4:e4b</option>';
+  }
+}
+
+// ── Documents ────────────────────────────────────────────────────────────────
+async function loadDocs() {
+  const r = await fetch('/api/documents');
+  const { documents } = await r.json();
+  const wrap = $('doc-list-wrap');
+  const empty = $('empty-msg');
+  wrap.querySelectorAll('.doc-item').forEach(el => el.remove());
+  if (documents.length === 0) {
+    empty && (empty.style.display = '');
+    return;
+  }
+  empty && (empty.style.display = 'none');
+  documents.forEach(doc => {
+    const el = document.createElement('div');
+    el.className = 'doc-item';
+    el.innerHTML = `
+      <div class="doc-info">
+        <div class="doc-name" title="${doc.name}">${doc.name}</div>
+        <div class="doc-meta">${doc.chunks} chunks · ${fmt(doc.size)}</div>
+      </div>
+      <button class="doc-del" data-name="${doc.name}" title="Remove">×</button>
+    `;
+    wrap.appendChild(el);
+  });
+}
+
+function fmt(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1048576) return (bytes/1024).toFixed(1) + ' KB';
+  return (bytes/1048576).toFixed(1) + ' MB';
+}
+
+$('doc-list-wrap').addEventListener('click', async e => {
+  const btn = e.target.closest('.doc-del');
+  if (!btn) return;
+  const name = btn.dataset.name;
+  await fetch(`/api/documents/${encodeURIComponent(name)}`, { method: 'DELETE' });
+  loadDocs();
+});
+
+// ── Upload ───────────────────────────────────────────────────────────────────
+async function uploadFile(file) {
+  setStatus(`Uploading ${file.name}…`, '');
+  const fd = new FormData();
+  fd.append('file', file);
+  try {
+    const r = await fetch('/api/upload', { method: 'POST', body: fd });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.detail || 'Upload failed');
+    setStatus(data.message, 'ok');
+    loadDocs();
+  } catch (e) {
+    setStatus(e.message, 'error');
+  }
+}
+
+function setStatus(msg, cls) {
+  uploadStatus.textContent = msg;
+  uploadStatus.className = 'upload-status ' + (cls || '');
+}
+
+fileInput.addEventListener('change', async () => {
+  for (const f of fileInput.files) await uploadFile(f);
+  fileInput.value = '';
+});
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag'));
+dropZone.addEventListener('drop', async e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag');
+  for (const f of e.dataTransfer.files) await uploadFile(f);
+});
+
+// ── Chat ─────────────────────────────────────────────────────────────────────
+function addMsg(role) {
+  const welcome = $('welcome');
+  if (welcome) welcome.remove();
+
+  const msg = document.createElement('div');
+  msg.className = `msg ${role}`;
+  const bubble = document.createElement('div');
+  bubble.className = 'msg-bubble';
+  msg.appendChild(bubble);
+  messages.appendChild(msg);
+  messages.scrollTop = messages.scrollHeight;
+  return { msg, bubble };
+}
+
+function addTyping() {
+  const { msg, bubble } = addMsg('assistant');
+  bubble.innerHTML = '<div class="typing-indicator"><span></span><span></span><span></span></div>';
+  return { msg, bubble };
+}
+
+// Parse and render DeepSeek thinking tags
+function renderContent(bubble, rawText) {
+  // Split on <think>...</think> blocks
+  const parts = rawText.split(/(<think>[\s\S]*?<\/think>)/g);
+  bubble.innerHTML = '';
+  parts.forEach(part => {
+    const m = part.match(/^<think>([\s\S]*?)<\/think>$/);
+    if (m) {
+      const block = document.createElement('div');
+      block.className = 'thinking-block';
+      const toggle = document.createElement('button');
+      toggle.className = 'thinking-toggle';
+      toggle.innerHTML = '<span class="arrow">›</span> Thinking…';
+      toggle.onclick = () => toggle.classList.toggle('open');
+      const body = document.createElement('div');
+      body.className = 'thinking-body';
+      body.textContent = m[1].trim();
+      block.appendChild(toggle);
+      block.appendChild(body);
+      bubble.appendChild(block);
+    } else if (part.trim()) {
+      const span = document.createElement('span');
+      span.textContent = part;
+      bubble.appendChild(span);
+    }
+  });
+}
+
+async function sendQuery() {
+  const query = queryInput.value.trim();
+  if (!query || streaming) return;
+
+  streaming = true;
+  sendBtn.disabled = true;
+  queryInput.value = '';
+  queryInput.style.height = 'auto';
+
+  // User message
+  const { bubble: userBubble } = addMsg('user');
+  userBubble.textContent = query;
+
+  // Assistant placeholder
+  const { msg: aMsg, bubble: aBubble } = addTyping();
+
+  let raw = '';
+  let sources = [];
+
+  try {
+    const resp = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query, model: modelSel.value }),
+    });
+
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      const lines = buf.split('\n');
+      buf = lines.pop();
+
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        try {
+          const ev = JSON.parse(line.slice(6));
+          if (ev.type === 'sources') {
+            sources = ev.sources;
+          } else if (ev.type === 'token') {
+            raw += ev.content;
+            renderContent(aBubble, raw);
+            messages.scrollTop = messages.scrollHeight;
+          } else if (ev.type === 'error') {
+            aBubble.textContent = '⚠ ' + ev.message;
+          }
+        } catch { /* skip malformed */ }
+      }
+    }
+  } catch (e) {
+    aBubble.textContent = '⚠ Connection error: ' + e.message;
+  }
+
+  // Render sources
+  if (sources.length > 0) {
+    const src = document.createElement('div');
+    src.className = 'sources';
+    sources.forEach(s => {
+      const pill = document.createElement('span');
+      pill.className = 'source-pill';
+      pill.textContent = s;
+      src.appendChild(pill);
+    });
+    aMsg.appendChild(src);
+  }
+
+  messages.scrollTop = messages.scrollHeight;
+  streaming = false;
+  sendBtn.disabled = false;
+  queryInput.focus();
+}
+
+sendBtn.addEventListener('click', sendQuery);
+
+queryInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendQuery();
+  }
+});
+
+// Auto-grow textarea
+queryInput.addEventListener('input', () => {
+  queryInput.style.height = 'auto';
+  queryInput.style.height = Math.min(queryInput.scrollHeight, 160) + 'px';
+});
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+loadModels();
+loadDocs();
+</script>
+</body>
+</html>
