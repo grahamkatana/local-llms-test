@@ -14,7 +14,7 @@ import ollama_client as ollama
 app = FastAPI(title="RAG App")
 store = InMemoryStore()
 
-STATIC_DIR    = Path(__file__).parent / "static"
+STATIC_DIR = Path(__file__).parent / "static"
 DEFAULT_MODEL = os.getenv("DEFAULT_CHAT_MODEL", "gemma4:e4b")
 
 SYSTEM_PROMPT = (
@@ -118,7 +118,9 @@ async def chat(req: ChatRequest):
     async def event_stream():
         yield f"data: {json.dumps({'type': 'sources', 'sources': sources})}\n\n"
         try:
-            async for token in ollama.stream_chat(req.query, model=req.model, system=system):
+            async for token in ollama.stream_chat(
+                req.query, model=req.model, system=system
+            ):
                 yield f"data: {json.dumps({'type': 'token', 'content': token})}\n\n"
         except Exception as e:
             yield f"data: {json.dumps({'type': 'error', 'message': str(e)})}\n\n"
@@ -137,6 +139,7 @@ def _extract_text(filename: str, content: bytes) -> str:
     if ext == ".pdf":
         try:
             from pypdf import PdfReader
+
             reader = PdfReader(io.BytesIO(content))
             return "\n".join(page.extract_text() or "" for page in reader.pages)
         except Exception as e:
@@ -151,3 +154,22 @@ def _extract_text(filename: str, content: bytes) -> str:
                 status_code=400,
                 detail=f"Unsupported file type: {ext}. Use .pdf .txt .md .csv",
             )
+
+
+# Add to the bottom of main.py
+@app.on_event("startup")
+async def preload_models():
+    import httpx, os
+
+    base = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+    models = ["nomic-embed-text", os.getenv("DEFAULT_CHAT_MODEL", "gemma4:e4b")]
+    async with httpx.AsyncClient(timeout=60.0) as client:
+        for model in models:
+            try:
+                await client.post(
+                    f"{base}/api/generate",
+                    json={"model": model, "prompt": "", "keep_alive": "10m"},
+                )
+                print(f"Pre-loaded: {model}")
+            except Exception as e:
+                print(f"Could not pre-load {model}: {e}")
